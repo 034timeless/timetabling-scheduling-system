@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Timetable Scheduler</title>
+<style>
+:root{
+  --ink:       #1a0a0a;
+  --surface:   #fdf5f5;
+  --card:      #ffffff;
+  --border:    #e8d5d5;
+  --accent:    #800020;
+  --accent-lt: #a0002a;
+  --accent-dk: #5c0017;
+  --accent2:   #b5445a;
+  --success:   #1a7a3a;
+  --warn:      #b56a00;
+  --danger:    #c0392b;
+  --muted:     #7a5a5a;
+  --sidebar:   #2d0010;
+  --sidebar-dk:#1a0008;
+  --sidebar-t: #fdf5f5;
+  --radius:    10px;
+  --shadow:    0 2px 12px rgba(128,0,32,.10);
+  font-size:15px;
+  font-family:'Inter',system-ui,-apple-system,sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--surface);color:var(--ink);line-height:1.5;min-height:100vh;display:flex;flex-direction:column}
+a{color:inherit;text-decoration:none}
+button{cursor:pointer;font:inherit;border:none;background:none}
+input,select,textarea{font:inherit}
+ul{list-style:none}
+
+/* ── AUTH ── */
+#auth-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;
+  background:linear-gradient(135deg,var(--sidebar-dk) 0%,var(--sidebar) 60%,#4a0018 100%)}
+.auth-box{background:var(--card);border-radius:16px;padding:2.5rem;width:100%;max-width:420px;
+  box-shadow:0 8px 40px rgba(0,0,0,.35)}
+.auth-logo{display:flex;align-items:center;gap:.75rem;margin-bottom:2rem}
+.auth-logo span{font-size:1.25rem;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+.auth-tabs{display:flex;border-bottom:2px solid var(--border);margin-bottom:1.75rem}
+.auth-tab{padding:.6rem 1.2rem;font-weight:600;color:var(--muted);
+  border-bottom:2px solid transparent;margin-bottom:-2px;transition:.2s}
+.auth-tab.active{color:var(--accent);border-color:var(--accent)}
+.field{margin-bottom:1.1rem}
+.field label{display:block;font-size:.78rem;font-weight:700;color:var(--muted);
+  margin-bottom:.35rem;text-transform:uppercase;letter-spacing:.05em}
+.field input,.field select{width:100%;padding:.65rem .9rem;border:1.5px solid var(--border);
+  border-radius:var(--radius);background:var(--surface);color:var(--ink);transition:.2s}
+.field input:focus,.field select:focus{outline:none;border-color:var(--accent);
+  background:#fff;box-shadow:0 0 0 3px rgba(128,0,32,.08)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;
+  padding:.65rem 1.4rem;border-radius:var(--radius);font-weight:600;font-size:.9rem;transition:.18s}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent-lt)}
+.btn-secondary{background:var(--surface);color:var(--ink);border:1.5px solid var(--border)}
+.btn-secondary:hover{background:var(--border)}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-danger:hover{background:#a93226}
+.btn-success{background:var(--success);color:#fff}
+.btn-success:hover{background:#145e2d}
+.btn-sm{padding:.38rem .82rem;font-size:.81rem}
+.btn-full{width:100%}
+
+/* ── APP SHELL ── */
+#app{display:none;height:100vh;overflow:hidden;flex-direction:row}
+#app.visible{display:flex}
+.sidebar{width:234px;flex-shrink:0;background:var(--sidebar);
+  display:flex;flex-direction:column;overflow-y:auto}
+.sidebar-header{padding:1.4rem 1.2rem 1rem;
+  border-bottom:1px solid rgba(255,255,255,.07)}
+.sidebar-logo{display:flex;align-items:center;gap:.65rem}
+.sidebar-logo span{font-size:1.05rem;font-weight:800;color:var(--sidebar-t);letter-spacing:-.02em}
+.sidebar-user{margin-top:.8rem}
+.sidebar-user .su-name{font-weight:700;color:var(--sidebar-t);font-size:.88rem}
+.sidebar-user .su-role{font-size:.74rem;color:rgba(253,245,245,.4);text-transform:capitalize}
+.nav{flex:1;padding:.6rem 0}
+.nav-section{padding:.4rem .9rem .1rem;font-size:.68rem;font-weight:700;
+  color:rgba(253,245,245,.28);text-transform:uppercase;letter-spacing:.09em;margin-top:.4rem}
+.nav-item{display:flex;align-items:center;gap:.62rem;padding:.58rem 1.1rem;
+  color:rgba(253,245,245,.55);font-size:.87rem;font-weight:500;cursor:pointer;
+  transition:.15s;border-left:3px solid transparent}
+.nav-item:hover{color:var(--sidebar-t);background:rgba(255,255,255,.06)}
+.nav-item.active{color:var(--sidebar-t);background:rgba(128,0,32,.35);border-color:#e8607a}
+.nav-item svg{width:16px;height:16px;flex-shrink:0;opacity:.75}
+.nav-item.active svg{opacity:1}
+.sidebar-footer{padding:1rem 1.2rem;border-top:1px solid rgba(255,255,255,.07)}
+.sidebar-footer button{color:rgba(253,245,245,.45);font-size:.82rem;font-weight:500;
+  display:flex;align-items:center;gap:.5rem;transition:.15s;width:100%}
+.sidebar-footer button:hover{color:var(--sidebar-t)}
+.main{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+.topbar{background:var(--card);border-bottom:1px solid var(--border);
+  padding:.85rem 1.75rem;display:flex;align-items:center;gap:1rem;
+  position:sticky;top:0;z-index:10}
+.topbar h1{font-size:1.05rem;font-weight:700;flex:1}
+.notif-btn{position:relative;padding:.4rem;border-radius:8px;color:var(--muted);transition:.15s}
+.notif-btn:hover{background:var(--surface)}
+.notif-badge{position:absolute;top:4px;right:4px;width:8px;height:8px;
+  border-radius:50%;background:var(--danger);border:2px solid var(--card)}
+.content{padding:1.75rem;flex:1}
+.page{display:none}
+.page.active{display:block}
+
+/* ── STAT CARDS ── */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:1rem;margin-bottom:1.75rem}
+.stat-card{background:var(--card);border-radius:var(--radius);padding:1.2rem 1.4rem;
+  border:1px solid var(--border);box-shadow:var(--shadow)}
+.stat-label{font-size:.74rem;font-weight:700;color:var(--muted);
+  text-transform:uppercase;letter-spacing:.06em;margin-bottom:.35rem}
+.stat-val{font-size:2rem;font-weight:800;line-height:1;letter-spacing:-.03em}
+.stat-sub{font-size:.78rem;color:var(--muted);margin-top:.2rem}
+.c-accent{color:var(--accent)}
+.c-maroon{color:#b5445a}
+.c-green{color:var(--success)}
+.c-warn{color:var(--warn)}
+.c-danger{color:var(--danger)}
+
+/* ── CARD ── */
+.card{background:var(--card);border-radius:var(--radius);
+  border:1px solid var(--border);box-shadow:var(--shadow);overflow:hidden;margin-bottom:1.25rem}
+.card-header{display:flex;align-items:center;justify-content:space-between;
+  padding:1rem 1.4rem;border-bottom:1px solid var(--border)}
+.card-title{font-size:.95rem;font-weight:700}
+.card-body{padding:1.4rem}
+
+/* ── TIMETABLE ── */
+.timetable-wrap{overflow-x:auto}
+.timetable{width:100%;border-collapse:collapse;font-size:.82rem;min-width:700px}
+.timetable th{background:var(--surface);padding:.6rem .8rem;text-align:left;
+  font-weight:700;font-size:.74rem;color:var(--muted);text-transform:uppercase;
+  border:1px solid var(--border)}
+.timetable td{border:1px solid var(--border);padding:.5rem .7rem;
+  vertical-align:top;min-width:135px}
+.timetable td.time-cell{background:#fdf0f0;font-weight:700;font-size:.74rem;
+  color:var(--accent-dk);white-space:nowrap;width:85px}
+.slot-block{border-radius:7px;padding:.38rem .55rem;font-size:.78rem;
+  line-height:1.45;margin-bottom:3px}
+.slot-block.lecture{background:rgba(128,0,32,.07);border-left:3px solid var(--accent)}
+.slot-block.lab{background:rgba(181,68,90,.09);border-left:3px solid var(--accent2)}
+.slot-block.tutorial{background:rgba(26,122,58,.08);border-left:3px solid var(--success)}
+.slot-block.clash-slot{background:rgba(192,57,43,.1);border-left:3px solid var(--danger)}
+.slot-block .sb-course{font-weight:700;color:var(--ink)}
+.slot-block .sb-meta{color:var(--muted);font-size:.75rem}
+.empty-slot{color:var(--border);font-size:.75rem;text-align:center;padding:.3rem;display:block}
+
+/* ── DATA TABLE ── */
+.data-table{width:100%;border-collapse:collapse;font-size:.87rem}
+.data-table th{padding:.65rem 1rem;text-align:left;font-size:.74rem;font-weight:700;
+  color:var(--muted);text-transform:uppercase;letter-spacing:.05em;
+  border-bottom:2px solid var(--border);white-space:nowrap}
+.data-table td{padding:.7rem 1rem;border-bottom:1px solid var(--border);vertical-align:middle}
+.data-table tr:last-child td{border-bottom:none}
+.data-table tbody tr:hover{background:var(--surface)}
+
+/* ── BADGE ── */
+.badge{display:inline-flex;align-items:center;padding:.2rem .6rem;
+  border-radius:99px;font-size:.71rem;font-weight:700;white-space:nowrap}
+.badge-maroon{background:rgba(128,0,32,.1);color:var(--accent)}
+.badge-pink{background:rgba(181,68,90,.12);color:#a0002a}
+.badge-green{background:rgba(26,122,58,.1);color:var(--success)}
+.badge-warn{background:rgba(181,106,0,.12);color:var(--warn)}
+.badge-red{background:rgba(192,57,43,.1);color:var(--danger)}
+
+/* ── MODAL ── */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);
+  z-index:100;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--card);border-radius:14px;padding:2rem;width:100%;
+  max-width:520px;box-shadow:0 12px 48px rgba(0,0,0,.3);max-height:90vh;overflow-y:auto}
+.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem}
+.modal-title{font-size:1.05rem;font-weight:700}
+.modal-close{color:var(--muted);font-size:1.3rem;line-height:1;padding:.2rem}
+.modal-close:hover{color:var(--ink)}
+.modal-actions{display:flex;gap:.75rem;justify-content:flex-end;margin-top:1.5rem}
+
+/* ── ALERT ── */
+.alert{display:flex;align-items:flex-start;gap:.7rem;padding:.85rem 1rem;
+  border-radius:var(--radius);font-size:.87rem;margin-bottom:1rem;border-left:4px solid}
+.alert-warn{background:rgba(181,106,0,.07);border-color:var(--warn);color:#7a4800}
+.alert-success{background:rgba(26,122,58,.07);border-color:var(--success);color:#0f4a22}
+.alert-info{background:rgba(128,0,32,.07);border-color:var(--accent);color:var(--accent-dk)}
+
+/* ── ACTIVITY CARDS ── */
+.activity-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1rem}
+.activity-card{background:var(--card);border:1px solid var(--border);
+  border-radius:var(--radius);padding:1.2rem;box-shadow:var(--shadow)}
+.ac-name{font-size:1rem;font-weight:700;margin-bottom:.35rem;margin-top:.4rem}
+.ac-meta{font-size:.8rem;color:var(--muted);margin-bottom:.75rem;line-height:1.6}
+
+/* ── NOTIFICATIONS ── */
+.notif-panel{position:fixed;top:56px;right:1rem;width:340px;max-height:480px;
+  background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  box-shadow:0 8px 32px rgba(128,0,32,.15);z-index:50;overflow-y:auto;display:none}
+.notif-panel.open{display:block}
+.notif-item{padding:.85rem 1.2rem;border-bottom:1px solid var(--border);
+  font-size:.86rem;cursor:pointer;transition:.15s}
+.notif-item:hover{background:var(--surface)}
+.notif-item.unread{background:rgba(128,0,32,.03)}
+.ni-title{font-weight:600;margin-bottom:.2rem}
+.ni-msg{color:var(--muted);font-size:.8rem;line-height:1.4}
+.ni-time{font-size:.72rem;color:var(--muted);margin-top:.3rem}
+
+/* ── MISC ── */
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem}
+.section-title{font-size:1.05rem;font-weight:700}
+.flex{display:flex}.gap-sm{gap:.5rem}.gap{gap:.75rem}.items-center{align-items:center}
+.wrap{flex-wrap:wrap}.mt{margin-top:1rem}.mt-sm{margin-top:.6rem}
+.legend{display:flex;gap:1rem;flex-wrap:wrap;font-size:.78rem;margin-bottom:.75rem}
+.legend-item{display:flex;align-items:center;gap:.4rem}
+.legend-dot{width:12px;height:12px;border-radius:3px}
+#toast{position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%) translateY(80px);
+  background:var(--sidebar);color:#fff;padding:.7rem 1.4rem;border-radius:99px;
+  font-size:.87rem;font-weight:600;opacity:0;transition:.3s;z-index:200;white-space:nowrap}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px}
+</style>
+</head>
+<body>
+
+<!-- ══ AUTH ══ -->
+<div id="auth-screen">
+  <div class="auth-box">
+    <div class="auth-logo">
+      <!-- Notepad crossed by two pens SVG logo -->
+      <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Notepad body -->
+        <rect x="6" y="5" width="18" height="23" rx="2.5" fill="#800020"/>
+        <!-- Notepad lines -->
+        <line x1="10" y1="12" x2="20" y2="12" stroke="#fdf5f5" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="10" y1="16" x2="20" y2="16" stroke="#fdf5f5" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="10" y1="20" x2="16" y2="20" stroke="#fdf5f5" stroke-width="1.5" stroke-linecap="round"/>
+        <!-- Notepad spiral dots -->
+        <circle cx="9" cy="9" r="1.5" fill="#fdf5f5" opacity=".6"/>
+        <circle cx="13" cy="9" r="1.5" fill="#fdf5f5" opacity=".6"/>
+        <circle cx="17" cy="9" r="1.5" fill="#fdf5f5" opacity=".6"/>
+        <!-- Pen 1 (diagonal, top-right to bottom-left) -->
+        <rect x="18" y="14" width="4" height="14" rx="1.5"
+              transform="rotate(-40 22 20)" fill="#b5445a"/>
+        <polygon points="22,26 24,28 20,28" fill="#e8607a" transform="rotate(-40 22 27)"/>
+        <!-- Pen 2 (diagonal, top-left to bottom-right, crossing pen 1) -->
+        <rect x="10" y="14" width="4" height="14" rx="1.5"
+              transform="rotate(40 12 20)" fill="#5c0017"/>
+        <polygon points="10,26 12,28 8,28" fill="#800020" transform="rotate(40 10 27)"/>
+      </svg>
+      <span>Timetable Scheduler</span>
+    </div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchAuthTab('login')">Sign In</button>
+      <button class="auth-tab" onclick="switchAuthTab('register')">Register</button>
+    </div>
+
+    <div id="login-form">
+      <div class="field"><label>Email</label>
+        <input type="email" id="login-email" placeholder="you@institution.ac.ke"/></div>
+      <div class="field"><label>Password</label>
+        <input type="password" id="login-pass" placeholder="••••••••"/></div>
+      <div class="field"><label>Sign in as</label>
+        <select id="login-role">
+          <option value="student">Student</option>
+          <option value="lecturer">Lecturer</option>
+          <option value="admin">Administrator</option>
+        </select></div>
+      <button class="btn btn-primary btn-full mt" onclick="doLogin()">Sign In</button>
+      <p style="text-align:center;margin-top:.75rem;font-size:.78rem;color:var(--muted)">
+        Demo: any email / password works</p>
+    </div>
+
+    <div id="register-form" style="display:none">
+      <div class="field"><label>Full Name</label>
+        <input type="text" id="reg-name" placeholder="Jane Njeri"/></div>
+      <div class="field"><label>Email</label>
+        <input type="email" id="reg-email" placeholder="you@institution.ac.ke"/></div>
+      <div class="field"><label>Password</label>
+        <input type="password" id="reg-pass" placeholder="••••••••"/></div>
+      <div class="field"><label>Role</label>
+        <select id="reg-role">
+          <option value="student">Student</option>
+          <option value="lecturer">Lecturer</option>
+          <option value="admin">Administrator</option>
+        </select></div>
+      <div class="field"><label>Registration Number</label>
+        <input type="text" id="reg-number" placeholder="STD/2024/001"/></div>
+      <button class="btn btn-primary btn-full mt" onclick="doRegister()">Create Account</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ APP ══ -->
+<div id="app">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo">
+        <svg width="26" height="26" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="6" y="5" width="18" height="23" rx="2.5" fill="#e8607a"/>
+          <line x1="10" y1="12" x2="20" y2="12" stroke="#fdf5f5" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="10" y1="16" x2="20" y2="16" stroke="#fdf5f5" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="10" y1="20" x2="16" y2="20" stroke="#fdf5f5" stroke-width="1.5" stroke-linecap="round"/>
+          <circle cx="9" cy="9" r="1.5" fill="#fdf5f5" opacity=".5"/>
+          <circle cx="13" cy="9" r="1.5" fill="#fdf5f5" opacity=".5"/>
+          <circle cx="17" cy="9" r="1.5" fill="#fdf5f5" opacity=".5"/>
+          <rect x="18" y="14" width="4" height="14" rx="1.5" transform="rotate(-40 22 20)" fill="#fff" opacity=".7"/>
+          <rect x="10" y="14" width="4" height="14" rx="1.5" transform="rotate(40 12 20)" fill="#fff" opacity=".5"/>
+        </svg>
+        <span>Timetable Scheduler</span>
+      </div>
+      <div class="sidebar-user mt-sm">
+        <div class="su-name" id="sb-name">—</div>
+        <div class="su-role" id="sb-role">—</div>
+      </div>
+    </div>
+    <nav class="nav" id="sidebar-nav"></nav>
+    <div class="sidebar-footer">
+      <button onclick="doLogout()">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
+             stroke="currentColor" style="width:15px;height:15px">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5
+               21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9"/>
+        </svg>
+        Sign Out
+      </button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <h1 id="topbar-title">Dashboard</h1>
+      <button class="notif-btn" onclick="toggleNotifications()">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+             stroke-width="2" stroke="currentColor" style="width:20px;height:20px">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6
+               6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455
+               1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"/>
+        </svg>
+        <span class="notif-badge" id="notif-badge" style="display:none"></span>
+      </button>
+    </div>
+
+    <div class="notif-panel" id="notif-panel">
+      <div style="padding:.75rem 1.2rem;border-bottom:1px solid var(--border);
+                  display:flex;align-items:center;justify-content:space-between">
+        <strong style="font-size:.88rem">Notifications</strong>
+        <button onclick="markAllRead()"
+          style="font-size:.75rem;color:var(--accent);font-weight:600">Mark all read</button>
+      </div>
+      <div id="notif-list"></div>
+    </div>
+
+    <div class="content" id="page-content">
+
+      <!-- DASHBOARD -->
+      <div class="page active" id="page-dashboard">
+        <div class="stat-grid" id="stats-grid"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Today's Classes</span>
+              <span class="badge badge-maroon" id="today-day"></span>
+            </div>
+            <div id="today-classes" style="padding:.5rem 0"></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">Recent Alerts</span></div>
+            <div class="card-body" id="recent-alerts"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TIMETABLE -->
+      <div class="page" id="page-timetable">
+        <div class="section-header">
+          <span class="section-title">My Personalized Timetable</span>
+          <div class="flex gap-sm">
+            <button class="btn btn-secondary btn-sm" onclick="window.print()">⬇ Export</button>
+            <select class="btn btn-secondary btn-sm" id="tt-filter"
+                    onchange="renderTimetable(this.value)"
+                    style="padding:.36rem .7rem">
+              <option value="all">All Types</option>
+              <option value="lecture">Lectures</option>
+              <option value="lab">Labs</option>
+              <option value="tutorial">Tutorials</option>
+            </select>
+          </div>
+        </div>
+        <div class="alert alert-info" id="tt-semester-info"></div>
+        <div class="legend">
+          <div class="legend-item">
+            <div class="legend-dot" style="background:rgba(128,0,32,.35)"></div>Lecture</div>
+          <div class="legend-item">
+            <div class="legend-dot" style="background:rgba(181,68,90,.35)"></div>Lab</div>
+          <div class="legend-item">
+            <div class="legend-dot" style="background:rgba(26,122,58,.35)"></div>Tutorial</div>
+          <div class="legend-item">
+            <div class="legend-dot" style="background:rgba(192,57,43,.35)"></div>Clash</div>
+        </div>
+        <div class="card">
+          <div class="timetable-wrap">
+            <table class="timetable" id="tt-table"></table>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONFLICTS -->
+      <div class="page" id="page-conflicts">
+        <div class="section-header">
+          <span class="section-title">Scheduling Conflicts</span>
+          <button class="btn btn-primary btn-sm" onclick="runClashDetection()">Run Detection</button>
+        </div>
+        <div id="conflict-summary"></div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Detected Conflicts</span></div>
+          <table class="data-table">
+            <thead><tr>
+              <th>#</th><th>Type</th><th>Course A</th><th>Course B</th>
+              <th>Day / Time</th><th>Status</th><th>Action</th>
+            </tr></thead>
+            <tbody id="conflict-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ACTIVITIES -->
+      <div class="page" id="page-activities">
+        <div class="section-header">
+          <span class="section-title">Co-Curricular Recommendations</span>
+          <select class="btn btn-secondary btn-sm" id="act-filter"
+                  onchange="renderActivities(this.value)"
+                  style="padding:.36rem .7rem">
+            <option value="all">All Categories</option>
+            <option value="sport">Sport</option>
+            <option value="club">Club</option>
+            <option value="mentorship">Mentorship</option>
+            <option value="arts">Arts</option>
+            <option value="volunteer">Volunteer</option>
+          </select>
+        </div>
+        <div class="alert alert-info" style="margin-bottom:1.25rem">
+          Activities below fit your free time slots and are not yet enrolled.
+        </div>
+        <div class="activity-grid" id="activity-grid"></div>
+      </div>
+
+      <!-- ACADEMIC DATA (admin) -->
+      <div class="page" id="page-academic">
+        <div style="display:flex;gap:.6rem;margin-bottom:1.5rem;flex-wrap:wrap">
+          <button class="btn btn-sm" id="at-courses"
+                  onclick="showAcademicTab('courses')">Courses</button>
+          <button class="btn btn-sm" id="at-students"
+                  onclick="showAcademicTab('students')">Students</button>
+          <button class="btn btn-sm" id="at-lecturers"
+                  onclick="showAcademicTab('lecturers')">Lecturers</button>
+          <button class="btn btn-sm" id="at-rooms"
+                  onclick="showAcademicTab('rooms')">Classrooms</button>
+        </div>
+        <div id="academic-courses">
+          <div class="section-header">
+            <span class="section-title">Courses</span>
+            <button class="btn btn-primary btn-sm"
+                    onclick="openModal('modal-add-course')">+ Add Course</button>
+          </div>
+          <div class="card">
+            <table class="data-table">
+              <thead><tr>
+                <th>Code</th><th>Name</th><th>Dept</th><th>Credits</th>
+                <th>Year</th><th>Sem</th><th>Action</th>
+              </tr></thead>
+              <tbody id="courses-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div id="academic-students" style="display:none">
+          <div class="section-header">
+            <span class="section-title">Students</span>
+            <button class="btn btn-primary btn-sm"
+                    onclick="openModal('modal-add-student')">+ Add Student</button>
+          </div>
+          <div class="card">
+            <table class="data-table">
+              <thead><tr>
+                <th>Reg #</th><th>Name</th><th>Program</th><th>Year</th><th>Sem</th><th>Action</th>
+              </tr></thead>
+              <tbody id="students-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div id="academic-lecturers" style="display:none">
+          <div class="section-header">
+            <span class="section-title">Lecturers</span>
+            <button class="btn btn-primary btn-sm"
+                    onclick="openModal('modal-add-lecturer')">+ Add Lecturer</button>
+          </div>
+          <div class="card">
+            <table class="data-table">
+              <thead><tr>
+                <th>Staff #</th><th>Name</th><th>Dept</th><th>Courses</th><th>Action</th>
+              </tr></thead>
+              <tbody id="lecturers-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div id="academic-rooms" style="display:none">
+          <div class="section-header">
+            <span class="section-title">Classrooms</span>
+            <button class="btn btn-primary btn-sm"
+                    onclick="openModal('modal-add-room')">+ Add Room</button>
+          </div>
+          <div class="card">
+            <table class="data-table">
+              <thead><tr>
+                <th>Room</th><th>Building</th><th>Type</th><th>Capacity</th>
+                <th>Status</th><th>Action</th>
+              </tr></thead>
+              <tbody id="rooms-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- MANAGE TIMETABLE (admin) -->
+      <div class="page" id="page-manage-timetable">
+        <div class="section-header">
+          <span class="section-title">Timetable Management</span>
+          <button class="btn btn-primary btn-sm"
+                  onclick="openModal('modal-add-entry')">+ Add Entry</button>
+        </div>
+        <div class="legend">
+          <div class="legend-item">
+            <div class="legend-dot" style="background:rgba(128,0,32,.35)"></div>Lecture</div>
+          <div class="legend-item">
+            <div class="legend-dot" style="background:rgba(181,68,90,.35)"></div>Lab</div>
+          <div class="legend-item">
+            <div class="legend-dot" style="background:rgba(26,122,58,.35)"></div>Tutorial</div>
+          <div class="legend-item">
+            <div class="legend-dot" style="background:rgba(192,57,43,.35)"></div>Clash</div>
+        </div>
+        <div class="card">
+          <div class="timetable-wrap">
+            <table class="timetable" id="admin-tt-table"></table>
+          </div>
+        </div>
+      </div>
+
+      <!-- USERS (admin) -->
+      <div class="page" id="page-users">
+        <div class="section-header">
+          <span class="section-title">User Management</span>
+          <button class="btn btn-primary btn-sm"
+                  onclick="openModal('modal-add-user')">+ Add User</button>
+        </div>
+        <div class="card">
+          <table class="data-table">
+            <thead><tr>
+              <th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Joined</th><th>Action</th>
+            </tr></thead>
+            <tbody id="users-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- REPORTS (admin) -->
+      <div class="page" id="page-reports">
+        <div class="section-header"><span class="section-title">Reports & Analytics</span></div>
+        <div class="stat-grid" id="report-stats"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem">
+          <div class="card">
+            <div class="card-header"><span class="card-title">Room Utilization</span></div>
+            <div class="card-body" id="room-util"></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">Conflict Summary</span></div>
+            <div class="card-body" id="conflict-report"></div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<!-- ══ MODALS ══ -->
+<div class="modal-overlay" id="modal-add-entry">
+  <div class="modal">
+    <div class="modal-head">
+      <span class="modal-title">Add Timetable Entry</span>
+      <button class="modal-close" onclick="closeModal('modal-add-entry')">✕</button>
+    </div>
+    <div class="field"><label>Course</label>
+      <select id="me-course"></select></div>
+    <div class="field"><label>Lecturer</label>
+      <select id="me-lecturer"></select></div>
+    <div class="field"><label>Room</label>
+      <select id="me-room"></select></div>
+    <div class="field"><label>Day</label>
+      <select id="me-day">
+        <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
+        <option>Thursday</option><option>Friday</option>
+      </select></div>
+    <div class="field"><label>Time Slot</label>
+      <select id="me-slot">
+        <option value="08:00-10:00">08:00 – 10:00</option>
+        <option value="10:00-12:00">10:00 – 12:00</option>
+        <option value="13:00-15:00">13:00 – 15:00</option>
+        <option value="15:00-17:00">15:00 – 17:00</option>
+      </select></div>
+    <div class="field"><label>Entry Type</label>
+      <select id="me-type">
+        <option value="lecture">Lecture</option>
+        <option value="lab">Lab</option>
+        <option value="tutorial">Tutorial</option>
+      </select></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modal-add-entry')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveEntry()">Save Entry</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-add-course">
+  <div class="modal">
+    <div class="modal-head">
+      <span class="modal-title">Add Course</span>
+      <button class="modal-close" onclick="closeModal('modal-add-course')">✕</button>
+    </div>
+    <div class="field"><label>Course Name</label>
+      <input type="text" id="ac-name" placeholder="Introduction to Programming"/></div>
+    <div class="field"><label>Course Code</label>
+      <input type="text" id="ac-code" placeholder="CS101"/></div>
+    <div class="field"><label>Department</label>
+      <select id="ac-dept">
+        <option>Computer Science</option><option>Mathematics</option><option>Business</option>
+      </select></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+      <div class="field"><label>Year Level</label>
+        <select id="ac-year"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+      <div class="field"><label>Semester</label>
+        <select id="ac-sem"><option>1</option><option>2</option></select></div>
+    </div>
+    <div class="field"><label>Credit Hours</label>
+      <input type="number" id="ac-credits" value="3" min="1" max="6"/></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modal-add-course')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveCourse()">Add Course</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-add-student">
+  <div class="modal">
+    <div class="modal-head">
+      <span class="modal-title">Add Student</span>
+      <button class="modal-close" onclick="closeModal('modal-add-student')">✕</button>
+    </div>
+    <div class="field"><label>Full Name</label>
+      <input type="text" id="as-name" placeholder="Jane Wanjiku"/></div>
+    <div class="field"><label>Email</label>
+      <input type="email" id="as-email" placeholder="jane@uni.ac.ke"/></div>
+    <div class="field"><label>Reg Number</label>
+      <input type="text" id="as-reg" placeholder="STD/2024/001"/></div>
+    <div class="field"><label>Program</label>
+      <select id="as-program">
+        <option>BSc Computer Science</option><option>BBA</option><option>BSc Mathematics</option>
+      </select></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+      <div class="field"><label>Year</label>
+        <select id="as-year"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+      <div class="field"><label>Semester</label>
+        <select id="as-sem"><option>1</option><option>2</option></select></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modal-add-student')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveStudent()">Add Student</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-add-lecturer">
+  <div class="modal">
+    <div class="modal-head">
+      <span class="modal-title">Add Lecturer</span>
+      <button class="modal-close" onclick="closeModal('modal-add-lecturer')">✕</button>
+    </div>
+    <div class="field"><label>Full Name</label>
+      <input type="text" id="al-name" placeholder="Dr. Kamau Odhiambo"/></div>
+    <div class="field"><label>Email</label>
+      <input type="email" id="al-email" placeholder="kamau@uni.ac.ke"/></div>
+    <div class="field"><label>Staff Number</label>
+      <input type="text" id="al-staff" placeholder="STF/2020/042"/></div>
+    <div class="field"><label>Department</label>
+      <select id="al-dept">
+        <option>Computer Science</option><option>Mathematics</option><option>Business</option>
+      </select></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modal-add-lecturer')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveLecturer()">Add Lecturer</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-add-room">
+  <div class="modal">
+    <div class="modal-head">
+      <span class="modal-title">Add Classroom</span>
+      <button class="modal-close" onclick="closeModal('modal-add-room')">✕</button>
+    </div>
+    <div class="field"><label>Room Name</label>
+      <input type="text" id="ar-name" placeholder="LH 101"/></div>
+    <div class="field"><label>Building</label>
+      <input type="text" id="ar-building" placeholder="Main Block"/></div>
+    <div class="field"><label>Type</label>
+      <select id="ar-type">
+        <option>lecture</option><option>lab</option><option>seminar</option><option>auditorium</option>
+      </select></div>
+    <div class="field"><label>Capacity</label>
+      <input type="number" id="ar-cap" value="40" min="1"/></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modal-add-room')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveRoom()">Add Room</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-add-user">
+  <div class="modal">
+    <div class="modal-head">
+      <span class="modal-title">Add User</span>
+      <button class="modal-close" onclick="closeModal('modal-add-user')">✕</button>
+    </div>
+    <div class="field"><label>Full Name</label><input type="text" id="au-name"/></div>
+    <div class="field"><label>Email</label><input type="email" id="au-email"/></div>
+    <div class="field"><label>Role</label>
+      <select id="au-role">
+        <option>student</option><option>lecturer</option><option>admin</option>
+      </select></div>
+    <div class="field"><label>Password</label>
+      <input type="password" id="au-pass" placeholder="Temporary password"/></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modal-add-user')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveUser()">Add User</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ══ ICONS (defined first so NAV arrays can reference them) ══ */
+const _ic = p=>`<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="${p}"/></svg>`;
+const icons = {
+  home:    _ic('m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25'),
+  calendar:_ic('M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5'),
+  exclaim: _ic('M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z'),
+  book:    _ic('M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25'),
+  user:    _ic('M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z'),
+  chart:   _ic('M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z'),
+  star:    _ic('M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z'),
+};
+
+/* ══ NAV CONFIGS ══ */
+const NAV_STUDENT = [
+  {page:'dashboard', label:'Dashboard',    icon:icons.home},
+  {page:'timetable', label:'My Timetable', icon:icons.calendar},
+  {page:'conflicts', label:'Clash Checker',icon:icons.exclaim},
+  {page:'activities',label:'Activities',   icon:icons.star},
+];
+const NAV_ADMIN = [
+  {page:'dashboard',        label:'Dashboard',         icon:icons.home},
+  {page:'manage-timetable', label:'Timetable',         icon:icons.calendar},
+  {page:'conflicts',        label:'Conflict Detection',icon:icons.exclaim},
+  {page:'academic',         label:'Academic Data',     icon:icons.book},
+  {page:'users',            label:'Users',             icon:icons.user},
+  {page:'reports',          label:'Reports',           icon:icons.chart},
+  {page:'activities',       label:'Activities',        icon:icons.star},
+];
+const NAV_LECTURER = [
+  {page:'dashboard', label:'Dashboard',  icon:icons.home},
+  {page:'timetable', label:'My Schedule',icon:icons.calendar},
+  {page:'conflicts', label:'Clashes',    icon:icons.exclaim},
+  {page:'activities',label:'Activities', icon:icons.star},
+];
+
+/* ══ DATA ══ */
+let session = null;
+const DB = {
+  users:[
+    {id:1,name:'Admin User',     email:'admin@uni.ac.ke',  role:'admin',   active:true,joined:'2024-01-01'},
+    {id:2,name:'Dr. Jane Kamau', email:'jane@uni.ac.ke',   role:'lecturer',active:true,joined:'2024-01-15'},
+    {id:3,name:'Allan Kiprono',  email:'allan@uni.ac.ke',  role:'student', active:true,joined:'2024-03-01'},
+    {id:4,name:'Wanjiru Muthoni',email:'wanjiru@uni.ac.ke',role:'student', active:true,joined:'2024-03-01'},
+  ],
+  courses:[
+    {id:1,code:'CS101',name:'Introduction to Programming', dept:'Computer Science',year:1,sem:1,credits:3},
+    {id:2,code:'CS102',name:'Discrete Mathematics',        dept:'Computer Science',year:1,sem:1,credits:3},
+    {id:3,code:'CS201',name:'Data Structures & Algorithms',dept:'Computer Science',year:2,sem:1,credits:3},
+    {id:4,code:'CS202',name:'Database Systems',            dept:'Computer Science',year:2,sem:1,credits:3},
+    {id:5,code:'CS301',name:'Software Engineering',        dept:'Computer Science',year:3,sem:1,credits:3},
+    {id:6,code:'CS302',name:'Computer Networks',           dept:'Computer Science',year:3,sem:1,credits:3},
+  ],
+  students:[
+    {id:1,reg:'STD/2024/001',name:'Allan Kiprono',  program:'BSc Computer Science',year:2,sem:1},
+    {id:2,reg:'STD/2024/002',name:'Wanjiru Muthoni',program:'BSc Computer Science',year:2,sem:1},
+    {id:3,reg:'STD/2024/003',name:'Brian Omondi',   program:'BSc Computer Science',year:1,sem:1},
+  ],
+  lecturers:[
+    {id:1,staff:'STF/2020/001',name:'Dr. Jane Kamau',  dept:'Computer Science',courses:['CS101','CS102']},
+    {id:2,staff:'STF/2018/002',name:'Prof. Ali Hassan', dept:'Computer Science',courses:['CS201','CS202']},
+    {id:3,staff:'STF/2022/003',name:'Mr. Kevin Otieno', dept:'Computer Science',courses:['CS301','CS302']},
+  ],
+  rooms:[
+    {id:1,name:'LH 101',building:'Main Block',  type:'lecture',cap:60,available:true},
+    {id:2,name:'LH 102',building:'Main Block',  type:'lecture',cap:60,available:true},
+    {id:3,name:'Lab 01', building:'ICT Building',type:'lab',   cap:30,available:true},
+    {id:4,name:'Lab 02', building:'ICT Building',type:'lab',   cap:30,available:false},
+    {id:5,name:'SH 01',  building:'Science Block',type:'seminar',cap:20,available:true},
+  ],
+  timetable:[
+    {id:1, course:'CS201',lecturer:'Prof. Ali Hassan', room:'LH 101',day:'Monday',   slot:'08:00-10:00',type:'lecture'},
+    {id:2, course:'CS202',lecturer:'Prof. Ali Hassan', room:'Lab 01', day:'Monday',   slot:'10:00-12:00',type:'lab'},
+    {id:3, course:'CS101',lecturer:'Dr. Jane Kamau',   room:'LH 102', day:'Monday',   slot:'13:00-15:00',type:'lecture'},
+    {id:4, course:'CS301',lecturer:'Mr. Kevin Otieno', room:'LH 101', day:'Tuesday',  slot:'08:00-10:00',type:'lecture'},
+    {id:5, course:'CS302',lecturer:'Mr. Kevin Otieno', room:'LH 102', day:'Tuesday',  slot:'10:00-12:00',type:'lecture'},
+    {id:6, course:'CS102',lecturer:'Dr. Jane Kamau',   room:'LH 101', day:'Wednesday',slot:'08:00-10:00',type:'lecture'},
+    {id:7, course:'CS201',lecturer:'Prof. Ali Hassan', room:'Lab 01', day:'Wednesday',slot:'13:00-15:00',type:'tutorial'},
+    {id:8, course:'CS202',lecturer:'Prof. Ali Hassan', room:'LH 101', day:'Thursday', slot:'08:00-10:00',type:'lecture'},
+    {id:9, course:'CS301',lecturer:'Mr. Kevin Otieno', room:'Lab 01', day:'Thursday', slot:'10:00-12:00',type:'lab'},
+    {id:10,course:'CS302',lecturer:'Mr. Kevin Otieno', room:'LH 102', day:'Friday',   slot:'08:00-10:00',type:'lecture'},
+    /* intentional clash for demo: CS102 also at Monday 08:00 */
+    {id:11,course:'CS102',lecturer:'Dr. Jane Kamau',   room:'LH 101', day:'Monday',   slot:'08:00-10:00',type:'lecture'},
+  ],
+  conflicts:[
+    {id:1,type:'room_clash',   courseA:'CS201',courseB:'CS102',day:'Monday',  slot:'08:00-10:00',status:'unresolved'},
+    {id:2,type:'student_clash',courseA:'CS301',courseB:'CS302',day:'Tuesday', slot:'08:00-10:00',status:'resolved'},
+  ],
+  activities:[
+    {id:1,name:'Football Club',      cat:'sport',     venue:'Sports Ground',    day:'Wednesday',slot:'15:00-17:00'},
+    {id:2,name:'Debate Society',     cat:'club',      venue:'Seminar Hall SH01',day:'Thursday', slot:'15:00-17:00'},
+    {id:3,name:'Coding Bootcamp',    cat:'club',      venue:'Lab 02',           day:'Friday',   slot:'13:00-15:00'},
+    {id:4,name:'Career Mentorship',  cat:'mentorship',venue:'Admin Block',      day:'Friday',   slot:'15:00-17:00'},
+    {id:5,name:'Drama & Arts Club',  cat:'arts',      venue:'Auditorium',       day:'Monday',   slot:'15:00-17:00'},
+    {id:6,name:'Community Outreach', cat:'volunteer', venue:'Off-campus',       day:'Saturday', slot:'08:00-12:00'},
+    {id:7,name:'Chess Club',         cat:'club',      venue:'Library',          day:'Tuesday',  slot:'13:00-15:00'},
+    {id:8,name:'Basketball Team',    cat:'sport',     venue:'Sports Ground',    day:'Thursday', slot:'13:00-15:00'},
+  ],
+  notifications:[
+    {id:1,title:'Timetable Updated',         msg:'CS201 moved to LH 101 on Monday.',       type:'timetable_update',    read:false,time:'2 min ago'},
+    {id:2,title:'Clash Detected',            msg:'Room clash: CS201 & CS102 Monday 8am.',  type:'clash_alert',         read:false,time:'10 min ago'},
+    {id:3,title:'Activity Recommended',      msg:'Football Club fits your free slot.',      type:'activity_suggestion', read:true, time:'1 hr ago'},
+    {id:4,title:'Semester 1 Timetable Ready',msg:'Your personalized timetable is ready.',  type:'timetable_update',    read:true, time:'1 day ago'},
+  ],
+};
+
+const DAYS  = ['Monday','Tuesday','Wednesday','Thursday','Friday'];
+const SLOTS = ['08:00-10:00','10:00-12:00','13:00-15:00','15:00-17:00'];
+
+/* ══ AUTH ══ */
+function switchAuthTab(tab){
+  document.querySelectorAll('.auth-tab').forEach((t,i)=>{
+    t.classList.toggle('active',(i===0&&tab==='login')||(i===1&&tab==='register'));
+  });
+  document.getElementById('login-form').style.display    = tab==='login'    ? '':'none';
+  document.getElementById('register-form').style.display = tab==='register' ? '':'none';
+}
+function doLogin(){
+  const email = document.getElementById('login-email').value.trim();
+  const role  = document.getElementById('login-role').value;
+  if(!email){showToast('Enter your email');return;}
+  const name = email.split('@')[0].replace(/[._]/g,' ')
+                    .replace(/\b\w/g,c=>c.toUpperCase());
+  startSession({name,role});
+}
+function doRegister(){
+  const name = document.getElementById('reg-name').value.trim();
+  const role = document.getElementById('reg-role').value;
+  if(!name){showToast('Enter your name');return;}
+  startSession({name,role});
+}
+function startSession(s){
+  session = s;
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app').classList.add('visible');
+  document.getElementById('sb-name').textContent = s.name;
+  document.getElementById('sb-role').textContent = s.role;
+  buildNav();
+  loadPage('dashboard');
+  renderNotifications();
+}
+function doLogout(){
+  session = null;
+  document.getElementById('app').classList.remove('visible');
+  document.getElementById('auth-screen').style.display = 'flex';
+}
+
+/* ══ NAV ══ */
+function buildNav(){
+  const nav = session.role==='admin' ? NAV_ADMIN :
+              session.role==='lecturer' ? NAV_LECTURER : NAV_STUDENT;
+  document.getElementById('sidebar-nav').innerHTML =
+    nav.map(n=>`<div class="nav-item" id="nav-${n.page}"
+      onclick="loadPage('${n.page}')">${n.icon} ${n.label}</div>`).join('');
+}
+
+/* ══ ROUTING ══ */
+const PAGE_TITLES = {
+  dashboard:'Dashboard', timetable:'My Timetable',
+  'manage-timetable':'Timetable Management', conflicts:'Conflict Detection',
+  academic:'Academic Data', users:'User Management',
+  reports:'Reports', activities:'Co-Curricular Activities'
+};
+function loadPage(page){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const el  = document.getElementById(`page-${page}`);
+  const nav = document.getElementById(`nav-${page}`);
+  if(el)  el.classList.add('active');
+  if(nav) nav.classList.add('active');
+  document.getElementById('topbar-title').textContent = PAGE_TITLES[page]||page;
+  ({
+    dashboard:        renderDashboard,
+    timetable:        ()=>renderTimetable('all'),
+    'manage-timetable': renderAdminTimetable,
+    conflicts:        renderConflicts,
+    academic:         ()=>showAcademicTab('courses'),
+    users:            renderUsers,
+    reports:          renderReports,
+    activities:       ()=>renderActivities('all'),
+  }[page]||function(){})();
+}
+
+/* ══ DASHBOARD ══ */
+function renderDashboard(){
+  const dayNames=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const today   = dayNames[new Date().getDay()]||'Monday';
+  const isAdmin = session.role==='admin';
+
+  const stats = isAdmin ? [
+    {label:'Total Students', val:DB.students.length,  sub:'enrolled',    cls:'c-accent'},
+    {label:'Lecturers',      val:DB.lecturers.length, sub:'active staff', cls:'c-maroon'},
+    {label:'Courses',        val:DB.courses.length,   sub:'this semester',cls:'c-green'},
+    {label:'Conflicts',      val:DB.conflicts.filter(c=>c.status==='unresolved').length,
+                             sub:'unresolved',cls:'c-danger'},
+  ]:[
+    {label:'My Courses',  val:4,                    sub:'registered',   cls:'c-accent'},
+    {label:'Free Slots',  val:6,                    sub:'this week',    cls:'c-green'},
+    {label:'Activities',  val:DB.activities.length, sub:'recommended',  cls:'c-maroon'},
+    {label:'Alerts',      val:DB.notifications.filter(n=>!n.read).length,
+                          sub:'unread',cls:'c-warn'},
+  ];
+
+  document.getElementById('stats-grid').innerHTML =
+    stats.map(s=>`<div class="stat-card">
+      <div class="stat-label">${s.label}</div>
+      <div class="stat-val ${s.cls}">${s.val}</div>
+      <div class="stat-sub">${s.sub}</div>
+    </div>`).join('');
+
+  document.getElementById('today-day').textContent = today;
+  const todayClasses = DB.timetable.filter(t=>t.day===today);
+  document.getElementById('today-classes').innerHTML = todayClasses.length
+    ? todayClasses.map(t=>`
+      <div style="display:flex;align-items:center;gap:.75rem;padding:.7rem 1.4rem;
+                  border-bottom:1px solid var(--border)">
+        <div style="font-size:.75rem;font-weight:700;color:var(--muted);
+                    white-space:nowrap;width:88px">${t.slot}</div>
+        <div>
+          <div style="font-weight:600;font-size:.87rem">${t.course}
+            <span style="font-weight:400;color:var(--muted)">
+              — ${(DB.courses.find(c=>c.code===t.course)||{}).name||''}</span></div>
+          <div style="font-size:.77rem;color:var(--muted)">${t.room} · ${t.lecturer}</div>
+        </div>
+        <div style="margin-left:auto">
+          <span class="badge ${t.type==='lab'?'badge-pink':t.type==='tutorial'?'badge-green':'badge-maroon'}">${t.type}</span>
+        </div>
+      </div>`).join('')
+    : '<div style="padding:1.5rem;text-align:center;color:var(--muted);font-size:.87rem">No classes today.</div>';
+
+  document.getElementById('recent-alerts').innerHTML = [
+    ...DB.notifications.filter(n=>!n.read).slice(0,2).map(n=>`
+      <div class="alert ${n.type==='clash_alert'?'alert-warn':n.type==='timetable_update'?'alert-info':'alert-success'}">
+        <div><strong>${n.title}</strong><br><span style="font-size:.82rem">${n.msg}</span></div>
+      </div>`),
+    ...DB.conflicts.filter(c=>c.status==='unresolved').slice(0,1).map(c=>`
+      <div class="alert alert-warn">
+        <div><strong>Room Clash</strong><br>
+          <span style="font-size:.82rem">${c.courseA} & ${c.courseB} — ${c.day} ${c.slot}</span>
+        </div>
+      </div>`),
+  ].join('')||'<div style="color:var(--muted);font-size:.87rem">No active alerts.</div>';
+}
+
+/* ══ TIMETABLE ══ */
+function renderTimetable(filter){
+  document.getElementById('tt-semester-info').textContent =
+    'Showing: Academic Year 2024/2025 — Semester 1 | Year 2 BSc Computer Science';
+  buildTimetableTable('tt-table', filter||'all');
+}
+
+function buildTimetableTable(tableId, filter){
+  /* count how many entries share the same day+slot (detect clashes) */
+  const clashCount = {};
+  DB.timetable.forEach(e=>{
+    const k = e.day+'|'+e.slot;
+    clashCount[k] = (clashCount[k]||0)+1;
+  });
+
+  let html = '<thead><tr><th style="min-width:88px">Time</th>';
+  DAYS.forEach(d=>html+=`<th>${d}</th>`);
+  html += '</tr></thead><tbody>';
+
+  SLOTS.forEach(slot=>{
+    html += `<tr><td class="time-cell">${slot.replace('-',' –')}</td>`;
+    DAYS.forEach(day=>{
+      const entries = DB.timetable.filter(e=>
+        e.day===day && e.slot===slot &&
+        (filter==='all' || e.type===filter)
+      );
+      const isClash = (clashCount[day+'|'+slot]||0) > 1;
+      if(entries.length===0){
+        html += `<td><span class="empty-slot">—</span></td>`;
+      } else {
+        html += '<td>';
+        entries.forEach(e=>{
+          const courseName = (DB.courses.find(c=>c.code===e.course)||{}).name||'';
+          const cls = isClash ? 'clash-slot' : e.type;
+          html += `<div class="slot-block ${cls}">
+            <div class="sb-course">${e.course}</div>
+            <div class="sb-meta">${courseName.slice(0,24)}</div>
+            <div class="sb-meta">${e.room}</div>
+            <div class="sb-meta">${e.lecturer.split(' ').slice(-1)[0]}</div>
+          </div>`;
+        });
+        html += '</td>';
+      }
+    });
+    html += '</tr>';
+  });
+  html += '</tbody>';
+  document.getElementById(tableId).innerHTML = html;
+}
+
+function renderAdminTimetable(){ buildTimetableTable('admin-tt-table','all'); }
+
+/* ══ CONFLICTS ══ */
+function renderConflicts(){
+  const unresolved = DB.conflicts.filter(c=>c.status==='unresolved').length;
+  const total = DB.conflicts.length;
+  document.getElementById('conflict-summary').innerHTML = `
+    <div class="stat-grid" style="margin-bottom:1.25rem">
+      <div class="stat-card"><div class="stat-label">Total</div>
+        <div class="stat-val c-warn">${total}</div></div>
+      <div class="stat-card"><div class="stat-label">Unresolved</div>
+        <div class="stat-val c-danger">${unresolved}</div></div>
+      <div class="stat-card"><div class="stat-label">Resolved</div>
+        <div class="stat-val c-green">${total-unresolved}</div></div>
+    </div>`;
+  document.getElementById('conflict-tbody').innerHTML =
+    DB.conflicts.map((c,i)=>`<tr>
+      <td>${i+1}</td>
+      <td><span class="badge ${c.type==='room_clash'?'badge-red':'badge-warn'}">
+        ${c.type.replace('_',' ')}</span></td>
+      <td><strong>${c.courseA}</strong></td>
+      <td><strong>${c.courseB}</strong></td>
+      <td>${c.day} · ${c.slot}</td>
+      <td><span class="badge ${c.status==='resolved'?'badge-green':'badge-red'}">${c.status}</span></td>
+      <td>${c.status==='unresolved'
+        ? `<button class="btn btn-success btn-sm" onclick="resolveConflict(${c.id})">Resolve</button>`
+        : '<span style="color:var(--muted);font-size:.8rem">✓ Done</span>'}</td>
+    </tr>`).join('');
+}
+
+function resolveConflict(id){
+  const c = DB.conflicts.find(x=>x.id===id);
+  if(c){c.status='resolved';renderConflicts();showToast('Conflict resolved');}
+}
+
+function runClashDetection(){
+  const clashMap={};
+  DB.timetable.forEach(e=>{const k=e.day+'|'+e.slot;(clashMap[k]=clashMap[k]||[]).push(e);});
+  let found=0;
+  Object.values(clashMap).forEach(group=>{
+    if(group.length>1){
+      const exists=DB.conflicts.find(c=>c.courseA===group[0].course&&c.courseB===group[1].course);
+      if(!exists){
+        DB.conflicts.push({id:DB.conflicts.length+1,type:'room_clash',
+          courseA:group[0].course,courseB:group[1].course,
+          day:group[0].day,slot:group[0].slot,status:'unresolved'});
+        found++;
+      }
+    }
+  });
+  showToast(found ? `${found} new conflict(s) detected` : 'No new conflicts found');
+  renderConflicts();
+}
+
+/* ══ ACTIVITIES ══ */
+const catBadge={sport:'badge-maroon',club:'badge-pink',mentorship:'badge-green',
+                arts:'badge-warn',volunteer:'badge-red',other:'badge-maroon'};
+
+function renderActivities(filter){
+  const acts=(filter==='all')?DB.activities:DB.activities.filter(a=>a.cat===filter);
+  document.getElementById('activity-grid').innerHTML = acts.length
+    ? acts.map(a=>`<div class="activity-card">
+        <span class="badge ${catBadge[a.cat]||'badge-maroon'}">${a.cat}</span>
+        <div class="ac-name">${a.name}</div>
+        <div class="ac-meta">📍 ${a.venue}<br>📅 ${a.day} · ${a.slot}</div>
+        <button class="btn btn-primary btn-sm"
+          onclick="enrollActivity(${a.id},'${a.name}')">Enroll</button>
+      </div>`).join('')
+    : '<div style="color:var(--muted);font-size:.87rem;padding:1rem">No activities found for this category.</div>';
+}
+
+function enrollActivity(id,name){
+  DB.activities=DB.activities.filter(a=>a.id!==id);
+  showToast(`Enrolled in ${name}`);
+  renderActivities(document.getElementById('act-filter').value);
+}
+
+/* ══ ACADEMIC DATA ══ */
+function showAcademicTab(tab){
+  ['courses','students','lecturers','rooms'].forEach(t=>{
+    document.getElementById(`academic-${t}`).style.display = t===tab?'':'none';
+    const btn = document.getElementById(`at-${t}`);
+    btn.className = `btn btn-sm ${t===tab?'btn-primary':'btn-secondary'}`;
+  });
+  ({courses:renderCourses,students:renderStudents,
+    lecturers:renderLecturers,rooms:renderRooms}[tab]||function(){})();
+}
+function renderCourses(){
+  document.getElementById('courses-tbody').innerHTML =
+    DB.courses.map(c=>`<tr>
+      <td><strong>${c.code}</strong></td><td>${c.name}</td><td>${c.dept}</td>
+      <td>${c.credits}</td><td>Year ${c.year}</td><td>Sem ${c.sem}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteCourse(${c.id})">Delete</button></td>
+    </tr>`).join('');
+}
+function renderStudents(){
+  document.getElementById('students-tbody').innerHTML =
+    DB.students.map(s=>`<tr>
+      <td>${s.reg}</td><td><strong>${s.name}</strong></td><td>${s.program}</td>
+      <td>Year ${s.year}</td><td>Sem ${s.sem}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteStudent(${s.id})">Remove</button></td>
+    </tr>`).join('');
+}
+function renderLecturers(){
+  document.getElementById('lecturers-tbody').innerHTML =
+    DB.lecturers.map(l=>`<tr>
+      <td>${l.staff}</td><td><strong>${l.name}</strong></td>
+      <td>${l.dept}</td><td>${l.courses.join(', ')}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteLecturer(${l.id})">Remove</button></td>
+    </tr>`).join('');
+}
+function renderRooms(){
+  document.getElementById('rooms-tbody').innerHTML =
+    DB.rooms.map(r=>`<tr>
+      <td><strong>${r.name}</strong></td><td>${r.building}</td>
+      <td><span class="badge ${r.type==='lab'?'badge-pink':'badge-maroon'}">${r.type}</span></td>
+      <td>${r.cap}</td>
+      <td><span class="badge ${r.available?'badge-green':'badge-red'}">${r.available?'Available':'Unavailable'}</span></td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteRoom(${r.id})">Remove</button></td>
+    </tr>`).join('');
+}
+function deleteCourse(id){DB.courses=DB.courses.filter(c=>c.id!==id);renderCourses();showToast('Course removed');}
+function deleteStudent(id){DB.students=DB.students.filter(s=>s.id!==id);renderStudents();showToast('Student removed');}
+function deleteLecturer(id){DB.lecturers=DB.lecturers.filter(l=>l.id!==id);renderLecturers();showToast('Lecturer removed');}
+function deleteRoom(id){DB.rooms=DB.rooms.filter(r=>r.id!==id);renderRooms();showToast('Room removed');}
+
+/* ══ USERS ══ */
+function renderUsers(){
+  document.getElementById('users-tbody').innerHTML =
+    DB.users.map(u=>`<tr>
+      <td><strong>${u.name}</strong></td>
+      <td style="color:var(--muted)">${u.email}</td>
+      <td><span class="badge ${u.role==='admin'?'badge-red':u.role==='lecturer'?'badge-pink':'badge-maroon'}">${u.role}</span></td>
+      <td><span class="badge ${u.active?'badge-green':'badge-red'}">${u.active?'Active':'Inactive'}</span></td>
+      <td style="color:var(--muted);font-size:.82rem">${u.joined}</td>
+      <td><button class="btn btn-secondary btn-sm" onclick="toggleUser(${u.id})">${u.active?'Disable':'Enable'}</button></td>
+    </tr>`).join('');
+}
+function toggleUser(id){
+  const u=DB.users.find(x=>x.id===id);
+  if(u){u.active=!u.active;renderUsers();showToast(`User ${u.active?'enabled':'disabled'}`);}
+}
+
+/* ══ REPORTS ══ */
+function renderReports(){
+  document.getElementById('report-stats').innerHTML=[
+    {label:'Timetable Entries',val:DB.timetable.length,cls:'c-accent'},
+    {label:'Room Utilization', val:'68%',              cls:'c-green'},
+    {label:'Active Users',     val:DB.users.filter(u=>u.active).length,cls:'c-maroon'},
+    {label:'Enrolled Activities',val:3,                cls:'c-warn'},
+  ].map(s=>`<div class="stat-card">
+    <div class="stat-label">${s.label}</div>
+    <div class="stat-val ${s.cls}">${s.val}</div>
+  </div>`).join('');
+
+  document.getElementById('room-util').innerHTML=DB.rooms.map(r=>{
+    const used=DB.timetable.filter(e=>e.room===r.name).length;
+    const pct=Math.round((used/20)*100);
+    return `<div style="margin-bottom:.85rem">
+      <div style="display:flex;justify-content:space-between;font-size:.82rem;margin-bottom:.3rem">
+        <span>${r.name} (${r.building})</span>
+        <span style="color:var(--muted)">${pct}%</span>
+      </div>
+      <div style="height:7px;background:var(--border);border-radius:99px;overflow:hidden">
+        <div style="height:100%;width:${pct}%;background:var(--accent);border-radius:99px;
+                    transition:.4s"></div>
+      </div>
+    </div>`;
+  }).join('');
+
+  const unres=DB.conflicts.filter(c=>c.status==='unresolved').length;
+  document.getElementById('conflict-report').innerHTML=`
+    <div style="text-align:center;padding:1rem">
+      <div style="font-size:2.5rem;font-weight:800;color:var(--danger)">${unres}</div>
+      <div style="color:var(--muted);font-size:.87rem">Unresolved Conflicts</div>
+      <div style="margin-top:.75rem;font-size:2.5rem;font-weight:800;color:var(--success)">
+        ${DB.conflicts.length-unres}</div>
+      <div style="color:var(--muted);font-size:.87rem">Resolved</div>
+    </div>`;
+}
+
+/* ══ MODALS ══ */
+function openModal(id){
+  document.getElementById(id).classList.add('open');
+  if(id==='modal-add-entry'){
+    document.getElementById('me-course').innerHTML =
+      DB.courses.map(c=>`<option value="${c.code}">${c.code} – ${c.name}</option>`).join('');
+    document.getElementById('me-lecturer').innerHTML =
+      DB.lecturers.map(l=>`<option>${l.name}</option>`).join('');
+    document.getElementById('me-room').innerHTML =
+      DB.rooms.filter(r=>r.available).map(r=>`<option>${r.name}</option>`).join('');
+  }
+}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.modal-overlay').forEach(o=>{
+  o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open');});
+});
+
+function saveEntry(){
+  const code = document.getElementById('me-course').value.split('–')[0].trim().split(' ')[0];
+  DB.timetable.push({
+    id:DB.timetable.length+1,
+    course:   code,
+    lecturer: document.getElementById('me-lecturer').value,
+    room:     document.getElementById('me-room').value,
+    day:      document.getElementById('me-day').value,
+    slot:     document.getElementById('me-slot').value,
+    type:     document.getElementById('me-type').value,
+  });
+  closeModal('modal-add-entry');
+  showToast('Entry added');
+  renderAdminTimetable();
+}
+function saveCourse(){
+  const name=document.getElementById('ac-name').value.trim();
+  const code=document.getElementById('ac-code').value.trim();
+  if(!name||!code){showToast('Fill all fields');return;}
+  DB.courses.push({id:DB.courses.length+1,code,name,
+    dept:document.getElementById('ac-dept').value,
+    year:+document.getElementById('ac-year').value,
+    sem: +document.getElementById('ac-sem').value,
+    credits:+document.getElementById('ac-credits').value});
+  closeModal('modal-add-course');showAcademicTab('courses');showToast('Course added');
+}
+function saveStudent(){
+  const name=document.getElementById('as-name').value.trim();
+  const reg =document.getElementById('as-reg').value.trim();
+  if(!name||!reg){showToast('Fill all fields');return;}
+  DB.students.push({id:DB.students.length+1,reg,name,
+    program:document.getElementById('as-program').value,
+    year:+document.getElementById('as-year').value,
+    sem: +document.getElementById('as-sem').value});
+  closeModal('modal-add-student');showAcademicTab('students');showToast('Student added');
+}
+function saveLecturer(){
+  const name =document.getElementById('al-name').value.trim();
+  const staff=document.getElementById('al-staff').value.trim();
+  if(!name||!staff){showToast('Fill all fields');return;}
+  DB.lecturers.push({id:DB.lecturers.length+1,staff,name,
+    dept:document.getElementById('al-dept').value,courses:[]});
+  closeModal('modal-add-lecturer');showAcademicTab('lecturers');showToast('Lecturer added');
+}
+function saveRoom(){
+  const name=document.getElementById('ar-name').value.trim();
+  if(!name){showToast('Enter room name');return;}
+  DB.rooms.push({id:DB.rooms.length+1,name,
+    building:document.getElementById('ar-building').value,
+    type:document.getElementById('ar-type').value,
+    cap:+document.getElementById('ar-cap').value,available:true});
+  closeModal('modal-add-room');showAcademicTab('rooms');showToast('Room added');
+}
+function saveUser(){
+  const name =document.getElementById('au-name').value.trim();
+  const email=document.getElementById('au-email').value.trim();
+  if(!name||!email){showToast('Fill all fields');return;}
+  DB.users.push({id:DB.users.length+1,name,email,
+    role:document.getElementById('au-role').value,
+    active:true,joined:new Date().toISOString().slice(0,10)});
+  closeModal('modal-add-user');renderUsers();showToast('User added');
+}
+
+/* ══ NOTIFICATIONS ══ */
+function renderNotifications(){
+  const unread=DB.notifications.filter(n=>!n.read).length;
+  document.getElementById('notif-badge').style.display=unread?'':'none';
+  document.getElementById('notif-list').innerHTML=
+    DB.notifications.map(n=>`
+      <div class="notif-item ${n.read?'':'unread'}" onclick="readNotif(${n.id})">
+        <div class="ni-title">${n.title}</div>
+        <div class="ni-msg">${n.msg}</div>
+        <div class="ni-time">${n.time}</div>
+      </div>`).join('');
+}
+function readNotif(id){const n=DB.notifications.find(x=>x.id===id);if(n)n.read=true;renderNotifications();}
+function markAllRead(){DB.notifications.forEach(n=>n.read=true);renderNotifications();}
+function toggleNotifications(){document.getElementById('notif-panel').classList.toggle('open');}
+document.addEventListener('click',e=>{
+  const p=document.getElementById('notif-panel');
+  if(p.classList.contains('open')&&!p.contains(e.target)&&!e.target.closest('.notif-btn'))
+    p.classList.remove('open');
+});
+
+/* ══ TOAST ══ */
+let _tt;
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(_tt);_tt=setTimeout(()=>t.classList.remove('show'),2500);
+}
+</script>
+</body>
+</html>
